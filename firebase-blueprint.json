@@ -1,0 +1,509 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Daftar UID Superadmin pengelola resmi platform PAYUIN.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "role": {
+          "type": "string",
+          "enum": ["superadmin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil privat pengguna PAYUIN yang tersimpan per UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "villageName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "villageName", "createdAt", "updatedAt"]
+    },
+    "DriverProfile": {
+      "title": "DriverProfile",
+      "description": "Profil Mitra Driver ojek motor, mobil, kurir, dan pengantar kuliner PAYUIN.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "vehicleType": {
+          "type": "string",
+          "enum": ["motor", "mobil"]
+        },
+        "vehicleModel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "plateNumber": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 20,
+          "pattern": "^[A-Z0-9\\s\\-]{3,20}$"
+        },
+        "villageArea": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "whatsapp": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 24,
+          "pattern": "^[0-9+\\-\\s]*$"
+        },
+        "isOnline": {
+          "type": "boolean"
+        },
+        "isVerified": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "fullName",
+        "vehicleType",
+        "vehicleModel",
+        "plateNumber",
+        "villageArea",
+        "whatsapp",
+        "isOnline",
+        "isVerified",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Merchant": {
+      "title": "Merchant",
+      "description": "Lapak UMKM, warung makan, bengkel motor, atau bengkel mobil pedesaan.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "businessName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "category": {
+          "type": "string",
+          "enum": ["bengkel_motor", "bengkel_mobil", "warung_makan", "umkm"]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 300
+        },
+        "villageArea": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "openHours": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "whatsapp": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 24,
+          "pattern": "^[0-9+\\-\\s]*$"
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lng": {
+          "type": "number"
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "businessName",
+        "category",
+        "description",
+        "villageArea",
+        "openHours",
+        "whatsapp",
+        "lat",
+        "lng",
+        "isActive",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Produk UMKM atau menu kuliner warung makan yang dijual di Pasar Desa PAYUIN.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "merchantId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "merchantName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "category": {
+          "type": "string",
+          "enum": ["hasil_tani", "kuliner", "kerajinan", "jasa_bengkel"]
+        },
+        "price": {
+          "type": "number"
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "villageArea": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 300
+        },
+        "imagePreset": {
+          "type": "string",
+          "enum": ["beras", "kopi", "kuliner", "kerajinan", "pasar"]
+        },
+        "isAvailable": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "merchantId",
+        "merchantName",
+        "name",
+        "category",
+        "price",
+        "unit",
+        "villageArea",
+        "description",
+        "imagePreset",
+        "isAvailable",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Pesanan layanan ojek desa, kurir barang, pesan antar makanan, atau belanja Pasar Desa.",
+      "type": "object",
+      "properties": {
+        "customerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "serviceType": {
+          "type": "string",
+          "enum": ["payuride", "payucar", "payusend", "payufood", "pasar"]
+        },
+        "pickupLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "destinationLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "distanceKm": {
+          "type": "number"
+        },
+        "etaMinutes": {
+          "type": "number"
+        },
+        "subtotal": {
+          "type": "number"
+        },
+        "deliveryFee": {
+          "type": "number"
+        },
+        "totalAmount": {
+          "type": "number"
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["COD", "QRIS", "TRANSFER"]
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240
+        },
+        "itemsSummary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "status": {
+          "type": "string",
+          "enum": ["menunggu", "diproses", "diantar", "selesai", "dibatalkan"]
+        },
+        "driverId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "driverName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "merchantId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "merchantName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "merchantOwnerId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "customerId",
+        "customerName",
+        "serviceType",
+        "pickupLabel",
+        "destinationLabel",
+        "distanceKm",
+        "etaMinutes",
+        "subtotal",
+        "deliveryFee",
+        "totalAmount",
+        "paymentMethod",
+        "notes",
+        "itemsSummary",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Rating bintang (1-5) dan komentar ulasan untuk Mitra Pelapak maupun Mitra Driver PAYUIN.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "targetType": {
+          "type": "string",
+          "enum": ["merchant", "driver"]
+        },
+        "targetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "targetName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "rating": {
+          "type": "number"
+        },
+        "comment": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 400
+        },
+        "orderId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "authorId",
+        "authorName",
+        "targetType",
+        "targetId",
+        "targetName",
+        "rating",
+        "comment",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Daftar Superadmin pengelola resmi PAYUIN."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Profil privat pengguna yang hanya dapat diakses pemilik UID atau Superadmin."
+    },
+    "/drivers/{driverId}": {
+      "schema": { "$ref": "#/entities/DriverProfile" },
+      "description": "Profil Mitra Driver ojek, mobil, kurir, dan kuliner pedesaan."
+    },
+    "/merchants/{merchantId}": {
+      "schema": { "$ref": "#/entities/Merchant" },
+      "description": "Daftar UMKM, bengkel motor/mobil, dan warung makan pedesaan."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Katalog produk UMKM dan menu kuliner warung desa."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Pesanan layanan ojek, kurir, kuliner, dan marketplace."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/Review" },
+      "description": "Rating bintang dan komentar untuk Mitra Pelapak serta Mitra Driver."
+    }
+  }
+}

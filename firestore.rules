@@ -1,0 +1,489 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isSuperAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'pedulitik@gmail.com'
+        || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isRegisteredDriver() {
+      return isVerifiedUser()
+        && exists(/databases/$(database)/documents/drivers/$(request.auth.uid));
+    }
+
+    function isValidAdmin(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 120
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.role is string && data.role == 'superadmin'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'villageName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'villageName', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.villageName is string && data.villageName.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDriver(data) {
+      return data.keys().hasAll([
+          'ownerId', 'fullName', 'vehicleType', 'vehicleModel', 'plateNumber',
+          'villageArea', 'whatsapp', 'isOnline', 'isVerified', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'fullName', 'vehicleType', 'vehicleModel', 'plateNumber',
+          'villageArea', 'whatsapp', 'isOnline', 'isVerified', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 80
+        && data.vehicleType is string && data.vehicleType in ['motor', 'mobil']
+        && data.vehicleModel is string && data.vehicleModel.size() >= 2 && data.vehicleModel.size() <= 60
+        && data.plateNumber is string && data.plateNumber.size() >= 3 && data.plateNumber.size() <= 20
+        && data.plateNumber.matches('^[A-Z0-9\\s\\-]{3,20}$')
+        && data.villageArea is string && data.villageArea.size() >= 2 && data.villageArea.size() <= 120
+        && data.whatsapp is string && data.whatsapp.size() <= 24 && data.whatsapp.matches('^[0-9+\\-\\s]*$')
+        && data.isOnline is bool
+        && data.isVerified is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMerchant(data) {
+      return data.keys().hasAll([
+          'ownerId', 'businessName', 'category', 'description',
+          'villageArea', 'openHours', 'whatsapp', 'lat', 'lng',
+          'isActive', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'businessName', 'category', 'description',
+          'villageArea', 'openHours', 'whatsapp', 'lat', 'lng',
+          'isActive', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.businessName is string && data.businessName.size() >= 2 && data.businessName.size() <= 80
+        && data.category is string && data.category in ['bengkel_motor', 'bengkel_mobil', 'warung_makan', 'umkm']
+        && data.description is string && data.description.size() >= 4 && data.description.size() <= 300
+        && data.villageArea is string && data.villageArea.size() >= 2 && data.villageArea.size() <= 120
+        && data.openHours is string && data.openHours.size() >= 2 && data.openHours.size() <= 60
+        && data.whatsapp is string && data.whatsapp.size() <= 24 && data.whatsapp.matches('^[0-9+\\-\\s]*$')
+        && data.lat is number && data.lat >= -90 && data.lat <= 90
+        && data.lng is number && data.lng >= -180 && data.lng <= 180
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+          'ownerId', 'merchantId', 'merchantName', 'name', 'category',
+          'price', 'unit', 'villageArea', 'description', 'imagePreset',
+          'isAvailable', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'merchantId', 'merchantName', 'name', 'category',
+          'price', 'unit', 'villageArea', 'description', 'imagePreset',
+          'isAvailable', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && isValidId(data.merchantId)
+        && data.merchantName is string && data.merchantName.size() >= 2 && data.merchantName.size() <= 80
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 80
+        && data.category is string && data.category in ['hasil_tani', 'kuliner', 'kerajinan', 'jasa_bengkel']
+        && data.price is number && data.price >= 500 && data.price <= 50000000
+        && data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 30
+        && data.villageArea is string && data.villageArea.size() >= 2 && data.villageArea.size() <= 120
+        && data.description is string && data.description.size() >= 4 && data.description.size() <= 300
+        && data.imagePreset is string && data.imagePreset in ['beras', 'kopi', 'kuliner', 'kerajinan', 'pasar']
+        && data.isAvailable is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'customerId', 'customerName', 'serviceType', 'pickupLabel',
+          'destinationLabel', 'distanceKm', 'etaMinutes', 'subtotal',
+          'deliveryFee', 'totalAmount', 'paymentMethod', 'notes',
+          'itemsSummary', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'customerId', 'customerName', 'serviceType', 'pickupLabel',
+          'destinationLabel', 'distanceKm', 'etaMinutes', 'subtotal',
+          'deliveryFee', 'totalAmount', 'paymentMethod', 'notes',
+          'itemsSummary', 'status', 'driverId', 'driverName',
+          'merchantId', 'merchantName', 'merchantOwnerId',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.customerId)
+        && data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 80
+        && data.serviceType is string && data.serviceType in ['payuride', 'payucar', 'payusend', 'payufood', 'pasar']
+        && data.pickupLabel is string && data.pickupLabel.size() >= 2 && data.pickupLabel.size() <= 160
+        && data.destinationLabel is string && data.destinationLabel.size() >= 2 && data.destinationLabel.size() <= 160
+        && data.distanceKm is number && data.distanceKm >= 0 && data.distanceKm <= 500
+        && data.etaMinutes is number && data.etaMinutes >= 0 && data.etaMinutes <= 1440
+        && data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 50000000
+        && data.deliveryFee is number && data.deliveryFee >= 0 && data.deliveryFee <= 5000000
+        && data.totalAmount is number && data.totalAmount >= 0 && data.totalAmount <= 55000000
+        && data.paymentMethod is string && data.paymentMethod in ['COD', 'QRIS', 'TRANSFER']
+        && data.notes is string && data.notes.size() <= 240
+        && data.itemsSummary is string && data.itemsSummary.size() >= 1 && data.itemsSummary.size() <= 400
+        && data.status is string && data.status in ['menunggu', 'diproses', 'diantar', 'selesai', 'dibatalkan']
+        && (!('driverId' in data) || (data.driverId is string && data.driverId.size() <= 128 && (data.driverId == '' || isValidId(data.driverId))))
+        && (!('driverName' in data) || (data.driverName is string && data.driverName.size() <= 80))
+        && (!('merchantId' in data) || (data.merchantId is string && data.merchantId.size() <= 128 && (data.merchantId == '' || isValidId(data.merchantId))))
+        && (!('merchantName' in data) || (data.merchantName is string && data.merchantName.size() <= 80))
+        && (!('merchantOwnerId' in data) || (data.merchantOwnerId is string && data.merchantOwnerId.size() <= 128 && (data.merchantOwnerId == '' || isValidId(data.merchantOwnerId))))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasAll([
+          'authorId', 'authorName', 'targetType', 'targetId',
+          'targetName', 'rating', 'comment', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'authorId', 'authorName', 'targetType', 'targetId',
+          'targetName', 'rating', 'comment', 'orderId', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 80
+        && data.targetType is string && data.targetType in ['merchant', 'driver']
+        && isValidId(data.targetId)
+        && data.targetName is string && data.targetName.size() >= 2 && data.targetName.size() <= 80
+        && data.rating is int && data.rating >= 1 && data.rating <= 5
+        && data.comment is string && data.comment.size() >= 3 && data.comment.size() <= 400
+        && (!('orderId' in data) || (data.orderId is string && data.orderId.size() <= 128 && (data.orderId == '' || isValidId(data.orderId))))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrderStatusAdvance(currentStatus, nextStatus) {
+      return (currentStatus == 'menunggu' && nextStatus == 'diproses')
+        || (currentStatus == 'diproses' && nextStatus == 'diantar')
+        || (currentStatus == 'diantar' && nextStatus == 'selesai');
+    }
+
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && (request.auth.uid == adminId || isSuperAdmin());
+      allow list: if isSuperAdmin();
+      allow create: if isSuperAdmin()
+        && isValidId(adminId)
+        && isValidAdmin(incoming())
+        && incoming().uid == adminId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSuperAdmin()
+        && isValidId(adminId)
+        && isValidAdmin(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'updatedAt']);
+      allow delete: if isSuperAdmin() && isValidId(adminId);
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isSuperAdmin());
+      allow list: if isSuperAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && (request.auth.uid == userId || isSuperAdmin())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'villageName', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /drivers/{driverId} {
+      allow get: if isValidId(driverId)
+        && (
+          existing().isOnline == true
+          || existing().isVerified == true
+          || (isSignedIn() && existing().ownerId == request.auth.uid)
+          || isSuperAdmin()
+        );
+      allow list: if resource.data.isOnline == true
+        || resource.data.isVerified == true
+        || (isSignedIn() && resource.data.ownerId == request.auth.uid)
+        || isSuperAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(driverId)
+        && driverId == request.auth.uid
+        && isValidDriver(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().isVerified == false
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(driverId)
+        && isValidDriver(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Tier 1: Superadmin verification & moderation
+          (
+            isSuperAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'fullName', 'vehicleType', 'vehicleModel', 'plateNumber',
+              'villageArea', 'whatsapp', 'isOnline', 'isVerified', 'updatedAt'
+            ])
+          )
+          ||
+          // Tier 2: Driver owner self-profile update (cannot self-verify)
+          (
+            existing().ownerId == request.auth.uid
+            && incoming().isVerified == existing().isVerified
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'fullName', 'vehicleType', 'vehicleModel', 'plateNumber',
+              'villageArea', 'whatsapp', 'isOnline', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isVerifiedUser()
+        && isValidId(driverId)
+        && (existing().ownerId == request.auth.uid || isSuperAdmin());
+    }
+
+    match /merchants/{merchantId} {
+      allow get: if isValidId(merchantId)
+        && (
+          existing().isActive == true
+          || (isSignedIn() && existing().ownerId == request.auth.uid)
+          || isSuperAdmin()
+        );
+      allow list: if resource.data.isActive == true
+        || (isSignedIn() && resource.data.ownerId == request.auth.uid)
+        || isSuperAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(merchantId)
+        && isValidMerchant(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(merchantId)
+        && isValidMerchant(incoming())
+        && (existing().ownerId == request.auth.uid || isSuperAdmin())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'businessName', 'category', 'description', 'villageArea',
+          'openHours', 'whatsapp', 'lat', 'lng', 'isActive', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser()
+        && isValidId(merchantId)
+        && (existing().ownerId == request.auth.uid || isSuperAdmin());
+    }
+
+    match /products/{productId} {
+      allow get: if isValidId(productId)
+        && (
+          existing().isAvailable == true
+          || (isSignedIn() && existing().ownerId == request.auth.uid)
+          || isSuperAdmin()
+        );
+      allow list: if resource.data.isAvailable == true
+        || (isSignedIn() && resource.data.ownerId == request.auth.uid)
+        || isSuperAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(productId)
+        && isValidProduct(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/merchants/$(incoming().merchantId))
+        && get(/databases/$(database)/documents/merchants/$(incoming().merchantId)).data.ownerId == request.auth.uid;
+      allow update: if isVerifiedUser()
+        && isValidId(productId)
+        && isValidProduct(incoming())
+        && (existing().ownerId == request.auth.uid || isSuperAdmin())
+        && incoming().ownerId == existing().ownerId
+        && incoming().merchantId == existing().merchantId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'merchantName', 'name', 'category', 'price', 'unit',
+          'villageArea', 'description', 'imagePreset', 'isAvailable', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser()
+        && isValidId(productId)
+        && (existing().ownerId == request.auth.uid || isSuperAdmin());
+    }
+
+    match /orders/{orderId} {
+      allow get: if isSignedIn()
+        && isValidId(orderId)
+        && (
+          existing().customerId == request.auth.uid
+          || (('driverId' in existing()) && existing().driverId == request.auth.uid)
+          || (('merchantOwnerId' in existing()) && existing().merchantOwnerId == request.auth.uid)
+          || (isRegisteredDriver() && existing().status == 'menunggu')
+          || isSuperAdmin()
+        );
+      allow list: if isSignedIn()
+        && (
+          resource.data.customerId == request.auth.uid
+          || (('driverId' in resource.data) && resource.data.driverId == request.auth.uid)
+          || (('merchantOwnerId' in resource.data) && resource.data.merchantOwnerId == request.auth.uid)
+          || (isRegisteredDriver() && resource.data.status == 'menunggu')
+          || isSuperAdmin()
+        );
+      allow create: if isVerifiedUser()
+        && isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().customerId == request.auth.uid
+        && incoming().status == 'menunggu'
+        && (!('driverId' in incoming()) || incoming().driverId == '')
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().customerId == existing().customerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Tier 1: Superadmin override
+          (
+            isSuperAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'driverId', 'driverName', 'updatedAt'])
+          )
+          ||
+          // Non-terminal role actions
+          (
+            !(existing().status in ['selesai', 'dibatalkan'])
+            && (
+              // Action: CustomerAdvanceStatus
+              (
+                existing().customerId == request.auth.uid
+                && isValidOrderStatusAdvance(existing().status, incoming().status)
+                && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+              )
+              ||
+              // Action: CustomerCancelOrder
+              (
+                existing().customerId == request.auth.uid
+                && existing().status in ['menunggu', 'diproses']
+                && incoming().status == 'dibatalkan'
+                && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+              )
+              ||
+              // Action: DriverClaimOrder
+              (
+                isRegisteredDriver()
+                && existing().status == 'menunggu'
+                && (!('driverId' in existing()) || existing().driverId == '')
+                && incoming().driverId == request.auth.uid
+                && incoming().status == 'diproses'
+                && incoming().diff(existing()).affectedKeys().hasOnly(['driverId', 'driverName', 'status', 'updatedAt'])
+              )
+              ||
+              // Action: DriverAdvanceAssignedOrder
+              (
+                isRegisteredDriver()
+                && ('driverId' in existing())
+                && existing().driverId == request.auth.uid
+                && isValidOrderStatusAdvance(existing().status, incoming().status)
+                && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+              )
+              ||
+              // Action: MerchantPrepareOrder
+              (
+                ('merchantOwnerId' in existing())
+                && existing().merchantOwnerId == request.auth.uid
+                && existing().status == 'menunggu'
+                && incoming().status == 'diproses'
+                && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+              )
+            )
+          )
+        );
+      allow delete: if isSuperAdmin() && isValidId(orderId);
+    }
+
+    match /reviews/{reviewId} {
+      allow get: if isValidId(reviewId);
+      allow list: if resource.data.targetType in ['merchant', 'driver'] || isSuperAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(reviewId)
+        && isValidReview(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (
+            incoming().targetType == 'driver'
+            && exists(/databases/$(database)/documents/drivers/$(incoming().targetId))
+          )
+          ||
+          (
+            incoming().targetType == 'merchant'
+            && (
+              exists(/databases/$(database)/documents/merchants/$(incoming().targetId))
+              || incoming().targetId.matches('^showcase-[a-zA-Z0-9_\\-]+$')
+            )
+          )
+        );
+      allow update: if isVerifiedUser()
+        && isValidId(reviewId)
+        && isValidReview(incoming())
+        && existing().authorId == request.auth.uid
+        && incoming().authorId == existing().authorId
+        && incoming().targetType == existing().targetType
+        && incoming().targetId == existing().targetId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['rating', 'comment', 'updatedAt']);
+      allow delete: if isVerifiedUser()
+        && isValidId(reviewId)
+        && (existing().authorId == request.auth.uid || isSuperAdmin());
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "PAYUIN",
+  "description": "Marketplace pedesaan, ojek & pesan antar desa, serta pelacak bengkel motor, mobil, warung makan, dan UMKM lokal berbasis Google Maps.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
